@@ -105,6 +105,33 @@ export function refreshAddButtons() {
   const get = $("r-get"); if (get) get.disabled = !a.link.trim();
 }
 
+// ---------- Bottom sheet sizes: "min" (dish chips) → "step" (one step) → "all" (every step) ----------
+const SHEET_ORDER = ["min", "step", "all"];
+function resizeSheet(dir) {
+  const s = state.session;
+  if (!s) return;
+  const i = SHEET_ORDER.indexOf(s.sheet);
+  const next = SHEET_ORDER[Math.min(2, Math.max(0, i + dir))];
+  if (next !== s.sheet) { s.sheet = next; rerender(); }
+}
+let drag = null;
+document.addEventListener("pointerdown", (e) => {
+  const h = e.target.closest('[data-drag="sheet"]');
+  if (!h) return;
+  drag = { y: e.clientY, t: Date.now() };
+  e.preventDefault();
+});
+document.addEventListener("pointerup", (e) => {
+  if (!drag) return;
+  const dy = e.clientY - drag.y;
+  const tap = Math.abs(dy) < 12 && Date.now() - drag.t < 400;
+  drag = null;
+  if (tap) { const s = state.session; if (s) { s.sheet = s.sheet === "min" ? "step" : "min"; rerender(); } }
+  else if (dy < -30) resizeSheet(+1);
+  else if (dy > 30) resizeSheet(-1);
+});
+document.addEventListener("pointercancel", () => { drag = null; });
+
 export const actions2 = {
   // ----- Where cooking starts: always the Camera page -----
   startCook() { state.detailMode = "simplified"; startSession([...state.selected]); go("camera"); },

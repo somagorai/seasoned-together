@@ -211,15 +211,20 @@ function allDoneBlock() {
     <md-filled-button class="full" data-action="finishCook">Finish cooking</md-filled-button></div>`;
 }
 
+/** Drag handle: drag up for more, down for less; tap toggles between the chips and the step. */
+const handle = () => `<button class="handle-btn" data-drag="sheet" aria-label="Resize the step sheet"><span class="handle"></span></button>`;
+
 function sheetStep() {
+  const s = state.session;
   const it = activeItem();
   const cur = it && dishCurrent(it);
   const p = it ? dishProgress(it) : { done: 0, total: 1 };
-  return `<div class="sheet2">
-    <div class="handle" aria-hidden="true"></div>
-    <div class="spread">${dishChips()}<md-text-button data-action="sheet" data-mode="all">All steps ${icon("expand_less", 'slot="icon"')}</md-text-button></div>
-    <md-linear-progress value="${p.total ? p.done / p.total : 0}" aria-label="${p.done} of ${p.total} steps done"></md-linear-progress>
-    ${cur ? stepBody(cur) : allDoneBlock()}
+  const min = s.sheet === "min";
+  return `<div class="sheet2 ${min ? "min" : ""}">
+    ${handle()}
+    <div class="spread">${dishChips()}<md-text-button data-action="sheet" data-mode="${min ? "step" : "all"}">${min ? "This step" : "All steps"} ${icon("expand_less", 'slot="icon"')}</md-text-button></div>
+    ${min ? "" : `<md-linear-progress value="${p.total ? p.done / p.total : 0}" aria-label="${p.done} of ${p.total} steps done"></md-linear-progress>
+    ${cur ? stepBody(cur) : allDoneBlock()}`}
   </div>`;
 }
 
@@ -238,6 +243,7 @@ function sheetAll() {
     return `<div class="srow todo"><span class="num">${x.i + 1}</span><span class="md-typescale-body-large">${esc(action)}</span></div>`;
   }).join("") : "";
   return `<div class="sheet2 all">
+    ${handle()}
     <button class="peek-hint" data-action="sheet" data-mode="step">${icon("expand_more")}${s.camera ? "Camera" : "One step at a time"}</button>
     ${dishChips()}
     <h2 class="md-typescale-title-medium" style="margin-top:4px">${r ? esc(r.title) : ""}</h2>
@@ -257,7 +263,7 @@ function cameraCooking() {
         ${s.camLost ? `<div class="nosignal">${icon("signal_disconnected")}No camera signal</div>` : `<div class="live-tag"><span class="dot"></span>LIVE</div>`}
         ${s.camLost || all ? "" : `<div class="dboxes">${detectionBoxes()}</div>`}
       </div>`;
-  return `<div class="cook2 ${all ? "all" : ""} ${s.camera ? "" : "nocam"}">
+  return `<div class="cook2 ${all ? "all" : ""} ${s.sheet === "min" ? "min" : ""} ${s.camera ? "" : "nocam"}">
     ${feed}
     <div class="cook2-top">
       <md-filled-icon-button class="back2" data-action="nav" data-to="home" aria-label="Back">${icon("arrow_back")}</md-filled-icon-button>
@@ -419,9 +425,12 @@ export const views2 = {
   add() {
     const a = state.add2;
     const body = a.busy ? addBusy() : { say: addSay, photo: addPhoto, video: addVideo, link: addLink }[a.method]();
-    return `${header("Add a recipe", { back: "home" })}
-      <div class="stack add2">${body}</div>
-      ${a.busy ? "" : `<div class="sticky-cta method-cta">${methodBar()}</div>`}`;
+    // Full-height page: the body scrolls, the method bar sits in the same spot above the nav on every input screen.
+    return `<div class="add-page">
+      <div class="add-head">${header("Add a recipe", { back: "home" })}</div>
+      <div class="add-body stack">${body}</div>
+      ${a.busy ? "" : `<div class="method-cta">${methodBar()}</div>`}
+    </div>`;
   },
 
   check() {

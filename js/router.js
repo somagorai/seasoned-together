@@ -9,7 +9,7 @@ const views = () => (isV2() ? views2 : views1);
 const navBar = (tab) => (isV2() ? navBar2(tab) : navBar1(tab));
 
 const PUBLIC = new Set(["welcome", "signup", "needs"]);
-const FLUSH = new Set(["recipe", "welcome", "camera"]);
+const FLUSH = new Set(["recipe", "welcome", "camera", "add"]);
 const tabFor = (view) => ({
   home: "home", recipes: "recipes", recipe: "recipes", add: "add", check: "add", profile: "profile", camera: "camera", "camera-connect": "camera",
   cook: isV2() ? "camera" : "recipes",
@@ -69,7 +69,7 @@ export function render({ keepScroll = false } = {}) {
   const screen = document.getElementById("screen");
   const y = screen.scrollTop;
   if (shown?.tab && memory[shown.tab]) memory[shown.tab].scroll = y;
-  const flush = FLUSH.has(view) && (view !== "camera" || isV2());
+  const flush = FLUSH.has(view) && (!["camera", "add"].includes(view) || isV2());
   screen.className = "screen" + (flush ? " flush" : "");
   screen.innerHTML = `<div class="page">${views()[view]()}</div>`;
   screen.scrollTop = keepScroll ? y : (pendingScroll ?? 0);
