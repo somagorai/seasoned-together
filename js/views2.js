@@ -84,6 +84,9 @@ function toolTile(rule) {
   return `<div class="tool-photo" aria-hidden="true">${icon(TOOL_ICONS[rule?.id] || "handyman")}</div>`;
 }
 
+// Tip cards during cooking were tried and removed: the tool suggestions didn't fit the steps well enough.
+// Tools still live in Profile → Tools that help. (Kept for reference; not rendered.)
+// eslint-disable-next-line no-unused-vars
 function tipCard(step, key) {
   const tip = tipFor(step, key);
   if (!tip) return "";
@@ -149,7 +152,6 @@ function stepBody(cur, { card = false } = {}) {
       ${readAloud(step.text)}
     </div>
     ${details ? `<details class="more2"><summary>${icon("expand_more")}More details</summary><p class="md-typescale-body-large">${esc(details)}</p></details>` : ""}
-    ${tipCard(step, key)}
     ${timerChip(key, step)}
     <md-filled-button class="full" data-action="doneNext">Done · Next step</md-filled-button>
   </div>`;
