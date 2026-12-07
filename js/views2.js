@@ -9,7 +9,7 @@
 
 import { state, data, scenario, recipeById, conditionById, firstName } from "./store.js";
 import { esc, icon, photo, avatar, fmtMinutes, mmss } from "./ui.js";
-import { views as v1 } from "./views.js";
+import { views as v1, recipeRow } from "./views.js";
 import {
   dishSteps, dishCurrent, dishProgress, activeItem, elapsedText, isPaused, cameraOn, timerFor, waitFor, readout,
   timerMinutesFor, WAIT_KINDS, cameraPhoto, dishName, applianceOf, activityOf,
@@ -370,8 +370,39 @@ function addBusy() {
 }
 
 // ---------- Views ----------
+function partOfDay() {
+  const h = new Date().getHours();
+  return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
+}
+function sessionTitle() {
+  const s = state.session;
+  if (!s) return "";
+  return s.recording ? "Recording a new recipe" : s.items.map((it) => recipeById(it.id).title).join(" + ");
+}
+
 export const views2 = {
-  ...v1,   // welcome, signup, needs, camera-setup (onboarding), home, recipes, recipe are shared
+  ...v1,   // welcome, signup, needs, camera-setup (onboarding), recipes, recipe are shared
+
+  /** Home: greeting, cooking in progress, then the recipes. */
+  home() {
+    const n = state.selected.size;
+    return `<div class="stack-lg" style="padding-top:16px">
+        <div class="row">
+          ${avatar(firstName())}
+          <div class="grow"><p class="md-typescale-body-medium muted">Good ${partOfDay()},</p>
+          <h2 class="md-typescale-headline-small">What are you cooking today, ${esc(firstName())}?</h2></div>
+        </div>
+        ${state.session ? `<button class="card primary row" data-action="resumeCooking"><md-ripple></md-ripple>${icon("skillet")}
+            <span class="grow"><span class="md-typescale-title-medium">Cooking in progress</span><br /><span class="md-typescale-body-medium">${esc(sessionTitle())}</span></span>${icon("chevron_right")}</button>` : ""}
+        <section class="stack-sm">
+          <div class="spread"><h3 class="md-typescale-title-medium">Recipes</h3>
+            <md-text-button data-action="nav" data-to="add">${icon("add", 'slot="icon"')}Add a recipe</md-text-button></div>
+          <p class="md-typescale-body-medium muted">Tap a recipe to open it, or tick a few to cook them together.</p>
+          <div class="stack-sm">${state.recipes.map(recipeRow).join("")}</div>
+          ${n ? `<div class="sticky-cta"><md-filled-button class="full" data-action="startCook">${icon("skillet", 'slot="icon"')}Start cooking ${n} ${n === 1 ? "recipe" : "recipes"}</md-filled-button></div>` : ""}
+        </section>
+      </div>`;
+  },
 
   camera() {
     const s = state.session;
