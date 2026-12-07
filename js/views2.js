@@ -461,7 +461,7 @@ export const views2 = {
         <section class="stack-sm">
           <h3 class="md-typescale-title-medium">What makes cooking hard</h3>
           <md-text-button data-action="changeNeeds" style="margin:-4px 0 0 -12px">${icon("refresh", 'slot="icon"')}Redo the quiz</md-text-button>
-          ${state.constraints.length ? state.constraints.map((c) => `<div class="crow card outlined" style="padding:8px 4px 8px 16px">
+          ${state.constraints.length ? state.constraints.map((c) => `<div class="need-row card outlined">
               <span class="grow"><span class="md-typescale-body-large">${esc(c.title)}</span><br /><span class="md-typescale-body-small muted">${esc(c.detail)}</span></span>
               <md-icon-button data-action="editConstraint" data-id="${c.id}" aria-label="Edit ${esc(c.title)}">${icon("edit")}</md-icon-button>
               <md-icon-button data-action="deleteConstraint" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon("delete")}</md-icon-button></div>`).join("")

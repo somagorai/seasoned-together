@@ -19,7 +19,9 @@
 .num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); font-weight: 500; }
 .crow { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
 .crow:last-of-type { border-bottom: 0; }
-.crow.card { border-bottom: 0; margin-bottom: 8px; }
+/* Profile: one card per difficulty, with room to breathe and 44 px edit/delete targets */
+.need-row { display: flex; align-items: center; gap: 8px; padding: 14px 6px 14px 18px; margin-bottom: 10px; }
+.need-row .grow { padding-right: 4px; }
 .flag { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 2px 8px 2px 4px; border-radius: 8px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); vertical-align: middle; }
 .flag md-icon { --md-icon-size: 16px; }
 
@@ -145,7 +147,9 @@
 .setup-tile .n { position: absolute; left: 8px; top: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); font-size: .875rem; font-weight: 700; }
 
 /* Tools in Profile (C) */
-.tool-card { display: flex; gap: 14px; align-items: flex-start; padding: 12px; }
+.tool-card { display: flex; gap: 14px; align-items: flex-start; padding: 14px; margin-bottom: 10px; }
+.tool-card .grow > span { display: block; }
+.tool-card md-outlined-button { margin-top: 10px; }
 .tool-card .tool-photo { background: var(--md-sys-color-surface-container-high); }
 .guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: g; display: flex; flex-direction: column; gap: 12px; }
 .guide-steps li { counter-increment: g; display: flex; align-items: center; gap: 12px; }
