@@ -182,3 +182,9 @@
 .shutter { display: grid; place-items: center; width: 80px; height: 80px; padding: 0; border: 4px solid var(--md-sys-color-on-surface); border-radius: 50%; background: var(--md-sys-color-surface); cursor: pointer; }
 .shutter span { width: 60px; height: 60px; border-radius: 50%; background: var(--md-sys-color-on-surface); }
 .shutter:active span { transform: scale(.9); }
+
+/* ---------- Home: recipes as photo cards (same look as the V1 carousel, laid out in a grid) ---------- */
+.recipe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.recipe-grid .card { text-align: left; }
+.recipe-grid .photo { height: 120px; }
+.recipe-grid .body { padding: 12px 14px 14px; }

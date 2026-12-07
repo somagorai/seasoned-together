@@ -9,7 +9,7 @@
 
 import { state, data, scenario, recipeById, conditionById, firstName } from "./store.js";
 import { esc, icon, photo, avatar, fmtMinutes, mmss } from "./ui.js";
-import { views as v1, recipeRow } from "./views.js";
+import { views as v1 } from "./views.js";
 import {
   dishSteps, dishCurrent, dishProgress, activeItem, elapsedText, isPaused, cameraOn, timerFor, waitFor, readout,
   timerMinutesFor, WAIT_KINDS, cameraPhoto, dishName, applianceOf, activityOf,
@@ -383,9 +383,8 @@ function sessionTitle() {
 export const views2 = {
   ...v1,   // welcome, signup, needs, camera-setup (onboarding), recipes, recipe are shared
 
-  /** Home: greeting, cooking in progress, then the recipes. */
+  /** Home: greeting, cooking in progress, then the recipes as photo cards. */
   home() {
-    const n = state.selected.size;
     return `<div class="stack-lg" style="padding-top:16px">
         <div class="row">
           ${avatar(firstName())}
@@ -396,10 +395,13 @@ export const views2 = {
             <span class="grow"><span class="md-typescale-title-medium">Cooking in progress</span><br /><span class="md-typescale-body-medium">${esc(sessionTitle())}</span></span>${icon("chevron_right")}</button>` : ""}
         <section class="stack-sm">
           <div class="spread"><h3 class="md-typescale-title-medium">Recipes</h3>
-            <md-text-button data-action="nav" data-to="add">${icon("add", 'slot="icon"')}Add a recipe</md-text-button></div>
-          <p class="md-typescale-body-medium muted">Tap a recipe to open it, or tick a few to cook them together.</p>
-          <div class="stack-sm">${state.recipes.map(recipeRow).join("")}</div>
-          ${n ? `<div class="sticky-cta"><md-filled-button class="full" data-action="startCook">${icon("skillet", 'slot="icon"')}Start cooking ${n} ${n === 1 ? "recipe" : "recipes"}</md-filled-button></div>` : ""}
+            <md-text-button data-action="nav" data-to="recipes">See all</md-text-button></div>
+          <div class="recipe-grid">${state.recipes.map((r) => `
+            <button class="card flush" data-action="openRecipe" data-id="${r.id}"><md-elevation></md-elevation><md-ripple></md-ripple>
+              ${photo(r.photo, r.title)}
+              <span class="body stack-sm" style="display:block"><span class="md-typescale-title-medium" style="display:block">${esc(r.title)}</span>
+              <span class="md-typescale-body-small muted">${esc(fmtMinutes(r.time))}</span></span>
+            </button>`).join("")}</div>
         </section>
       </div>`;
   },
