@@ -8,9 +8,13 @@
 //   Steps with neither are ticked once the camera has "seen" them done.
 // Without a camera, the person starts timers and ticks steps themselves.
 
-import { state, recipeById, scenario } from "./store.js";
+import { state, recipeById, scenario, isV2 } from "./store.js";
 import { snackbar, mmss, shorten, beep, esc } from "./ui.js";
 import { rerender, currentView } from "./router.js";
+
+// V2 (Figma changes 1 & 3): the session lives on the Camera page. Each dish is tracked on its own
+// (dish chips, "Chicken 2/5"), there is one Pause/Resume for the whole session, camera alerts stay on
+// screen until "Got it", steps the camera ticks can be undone, and a lost camera is shown and handled.
 
 const SEE_START_MS = 2500;   // camera notices a timed step has begun
 const SEE_ACTION_MS = 7000;  // camera "sees" an untimed step done
@@ -38,6 +42,27 @@ const ACTIVITIES = [
   [/rest/i, "Resting", "the dish"],
   [/steam/i, "Steaming", "the pot"],
 ];
+
+/** Where a step happens, for the labels drawn on the camera view ("Chicken · Oven"). */
+const APPLIANCES = [
+  [/instant pot|pressure|natural release/i, "Instant Pot"],
+  [/slow cooker|cook on low/i, "Slow cooker"],
+  [/air[- ]?fr/i, "Air fryer"],
+  [/microwave/i, "Microwave"],
+  [/oven|preheat|roast|bake|sheet|pan in/i, "Oven"],
+  [/skillet|frying pan|\bpan\b|brown|fry|stir-fry/i, "Pan"],
+  [/pot|simmer|boil|soup|blend|ladle/i, "Pot"],
+  [/bowl|tray|table|counter|refrigerat|container|layer/i, "Counter"],
+];
+export const applianceOf = (step) => (APPLIANCES.find(([re]) => re.test(step.text)) || [0, "Counter"])[1];
+
+/** Short dish name for chips and camera labels: "Sheet-Pan Lemon Chicken & Vegetables" → "Chicken". */
+export function dishName(title) {
+  const head = String(title).split(/\s+(?:&|and|with)\s+|\s·\s/i)[0].trim();
+  const words = head.split(/\s+/);
+  const last = words[words.length - 1];
+  return /^[A-Za-z-]+$/.test(last) ? last : words.slice(0, 2).join(" ");
+}
 
 export function activityOf(step) {
   const hit = ACTIVITIES.find(([re]) => re.test(step.text));
@@ -82,6 +107,14 @@ export function startSession(recipeIds, { recording = false } = {}) {
     camera: state.cameraLinked,
     recording,
     startedAt: Date.now(),
+    // ---- V2 ----
+    paused: null,                 // ms timestamp while the whole session is paused
+    activeDish: recipeIds[0] || null,
+    alerts: [],                   // [{ id, text, icon, kind }] shown until "Got it"
+    camLost: false,               // camera disconnected mid-session (demo: tap the camera status chip)
+    watch2: {},                   // dish id → { key, since }: what the camera is looking at, per dish
+    sheet: "step",                // "step" (one step at a time) | "all" (every step of the dish)
+    tipsDismissed: {},            // step key → true
   };
   const s = state.session;
   s.factor = demoFactor(s.items.flatMap((it) => it.steps), s.camera);
@@ -89,6 +122,97 @@ export function startSession(recipeIds, { recording = false } = {}) {
 }
 
 export const endSession = () => { state.session = null; };
+
+// ---------- V2: session-level pause / resume ----------
+export const isPaused = () => !!state.session?.paused;
+export function pauseSession() {
+  const s = state.session;
+  if (!s || s.paused) return;
+  s.paused = Date.now();
+}
+export function resumeSession() {
+  const s = state.session;
+  if (!s || !s.paused) return;
+  const delta = Date.now() - s.paused;
+  s.paused = null;
+  // Everything carries on from where it stopped: shift every clock forward by the pause.
+  s.startedAt += delta;
+  Object.values(s.timers).forEach((t) => { t.endsAt += delta; });
+  Object.values(s.waits).forEach((w) => { w.endsAt += delta; });
+  Object.values(s.watch2).forEach((w) => { w.since += delta; });
+  if (s.watch) s.watch.since += delta;
+}
+/** Cooking time shown in the session bar, in recipe time (demo pace speeds it up like the timers). */
+export const elapsedText = (now = Date.now()) => {
+  const s = state.session;
+  if (!s) return "00:00";
+  return mmss(((s.paused || now) - s.startedAt) * speed());
+};
+
+// ---------- V2: per-dish progress ----------
+export const dishSteps = (it) => it.steps.map((step, i) => ({ item: it, step, i, key: stepKey(it.id, i) }));
+export const dishCurrent = (it) => dishSteps(it).find((x) => !state.session.done[x.key]) || null;
+export function dishProgress(it) {
+  const steps = dishSteps(it);
+  const done = steps.filter((x) => state.session.done[x.key]).length;
+  const cur = dishCurrent(it);
+  return { done, total: steps.length, now: cur ? cur.i + 1 : steps.length, finished: !cur };
+}
+export const activeItem = () => {
+  const s = state.session;
+  return s.items.find((it) => it.id === s.activeDish) || s.items[0] || null;
+};
+export const setActiveDish = (id) => { if (state.session) state.session.activeDish = id; };
+/** After a dish finishes, move to the next one that still has steps. Returns true if the whole session is done. */
+export function advanceDish() {
+  const s = state.session;
+  const cur = activeItem();
+  if (cur && dishCurrent(cur)) return false;
+  const next = s.items.find((it) => dishCurrent(it));
+  if (next) { s.activeDish = next.id; return false; }
+  return true;
+}
+/** "Done · Next step": the person ticks the active dish's current step. */
+export function doneNext() {
+  const it = activeItem();
+  const cur = it && dishCurrent(it);
+  if (!cur) return null;
+  const s = state.session;
+  s.done[cur.key] = "you";
+  if (s.timers[cur.key]) s.timers[cur.key].cleared = true;
+  if (s.waits[cur.key]) s.waits[cur.key].finished = true;
+  delete s.watch2[it.id];
+  return cur;
+}
+export function undoStep(key) {
+  const s = state.session;
+  delete s.done[key];
+  const [id] = key.split("__");
+  delete s.watch2[id];
+  s.activeDish = id;
+}
+
+// ---------- V2: alerts that stay until acknowledged ----------
+let alertSeq = 0;
+export function pushAlert(text, { icon = "volume_up", kind = "info" } = {}) {
+  const s = state.session;
+  if (!s) return;
+  if (s.alerts.some((a) => a.text === text)) return;
+  s.alerts.push({ id: `a${++alertSeq}`, text, icon, kind });
+}
+export const dismissAlert = (id) => { const s = state.session; if (s) s.alerts = s.alerts.filter((a) => a.id !== id); };
+export function setCameraLost(lost) {
+  const s = state.session;
+  if (!s) return;
+  s.camLost = lost;
+  s.alerts = s.alerts.filter((a) => a.kind !== "lost");
+  if (lost) { beep(); s.alerts.unshift({ id: "lost", text: "Camera disconnected", icon: "videocam_off", kind: "lost" }); }
+  else s.watch2 = {};
+}
+/** Is the camera watching right now? */
+export const cameraOn = () => { const s = state.session; return !!(s && s.camera && !s.camLost); };
+/** One-line messages for the alert bar (Change 2: alerts fit on one line). */
+const shortDone = (step) => `${activityOf(step)} is done`;
 
 export function allSteps() {
   const s = state.session;
@@ -178,42 +302,49 @@ function tick() {
   if (!s) return;
   const now = Date.now();
   let changed = false;
+  const v2 = isV2();
 
-  for (const [key, t] of Object.entries(s.timers)) {
-    if (t.cleared) continue;
-    if (t.endsAt - now <= 0 && !t.finished) {
-      t.finished = true;
-      beep();
-      const { step, recipe } = stepOf(key);
-      if (s.camera) { t.cleared = true; s.done[key] = "camera"; }
-      snackbar(checkMessage(step, recipe), "notifications_active", 6000);
+  if (!s.paused) {
+    for (const [key, t] of Object.entries(s.timers)) {
+      if (t.cleared) continue;
+      if (t.endsAt - now <= 0 && !t.finished) {
+        t.finished = true;
+        beep();
+        const { step, recipe } = stepOf(key);
+        const watching = v2 ? cameraOn() : s.camera;
+        if (watching) { t.cleared = true; s.done[key] = "camera"; }
+        if (v2) pushAlert(watching ? shortDone(step) : `Time's up: ${activityOf(step).toLowerCase()}`, { icon: "notifications_active" });
+        else snackbar(checkMessage(step, recipe), "notifications_active", 6000);
+        changed = true;
+      }
+    }
+
+    for (const [key, w] of Object.entries(s.waits)) {
+      if (w.finished || w.endsAt - now > 0) continue;
+      w.finished = true; beep();
+      const { step } = stepOf(key);
+      if (step.timerMinutes > 0) startTimer(key);
+      else s.done[key] = "camera";
+      if (v2) pushAlert(WAIT_KINDS[w.kind].done, { icon: "local_fire_department" });
+      else snackbar(WAIT_KINDS[w.kind].done, "local_fire_department");
       changed = true;
     }
+
+    if (v2) { if (cameraOn() && !s.recording && s.items.length) changed = watchDishes(now) || changed; }
+    else if (s.camera && !s.recording && s.items.length) changed = watchCurrentStep(now) || changed;
   }
 
-  for (const [key, w] of Object.entries(s.waits)) {
-    if (w.finished || w.endsAt - now > 0) continue;
-    w.finished = true; beep();
-    const { step } = stepOf(key);
-    if (step.timerMinutes > 0) startTimer(key);
-    else s.done[key] = "camera";
-    snackbar(WAIT_KINDS[w.kind].done, "local_fire_department");
-    changed = true;
-  }
-
-  if (s.camera && !s.recording && s.items.length) changed = watchCurrentStep(now) || changed;
-
-  // Live readouts (no full re-render needed)
+  // Live readouts (no full re-render needed). While paused, the clocks hold at the moment of the pause.
+  const shownNow = s.paused || now;
   document.querySelectorAll("[data-left]").forEach((el) => {
     const t = s.timers[el.dataset.left] || s.waits[el.dataset.left];
-    if (t) el.textContent = el.dataset.fmt === "min" ? minutesLeft(t, now) : readout(t, now).text;
+    if (t) el.textContent = el.dataset.fmt === "min" ? minutesLeft(t, shownNow) : readout(t, shownNow).text;
   });
   document.querySelectorAll("[data-ring]").forEach((el) => {
     const t = s.timers[el.dataset.ring] || s.waits[el.dataset.ring];
-    if (t) el.value = readout(t, now).value;
+    if (t) el.value = readout(t, shownNow).value;
   });
-  const elapsed = document.querySelector("[data-elapsed]");
-  if (elapsed) elapsed.textContent = mmss((now - s.startedAt) * speed());
+  document.querySelectorAll("[data-elapsed]").forEach((el) => { el.textContent = elapsedText(now); });
   const detected = document.querySelector("[data-detected]");
   if (detected && s.recording) detected.innerHTML = recordingLog(now - s.startedAt);
 
@@ -247,6 +378,34 @@ function watchCurrentStep(now) {
     return true;
   }
   return false;
+}
+
+/**
+ * V2 camera: every dish is watched at once. The camera starts waits and timers on timed steps and
+ * ticks them when they finish; hands-on steps are left for the person ("Done · Next step").
+ */
+function watchDishes(now) {
+  const s = state.session;
+  let changed = false;
+  for (const it of s.items) {
+    const cur = dishCurrent(it);
+    if (!cur) continue;
+    const w = s.watch2[it.id];
+    if (!w || w.key !== cur.key) { s.watch2[it.id] = { key: cur.key, since: now }; continue; }
+    const seen = now - w.since;
+    const { step } = cur;
+    if (step.watch && !s.waits[cur.key] && !s.timers[cur.key]) {
+      if (seen < SEE_START_MS) continue;
+      const f = speed();
+      const total = (step.watch.minutes * 60000) / f;
+      s.waits[cur.key] = { kind: step.watch.kind, endsAt: now + total, total, factor: f, finished: false };
+      changed = true;
+    } else if (!step.watch && step.timerMinutes > 0 && !s.timers[cur.key] && seen > SEE_START_MS) {
+      startTimer(cur.key);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 function recordingLog(ms) {

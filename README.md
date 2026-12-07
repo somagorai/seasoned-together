@@ -26,16 +26,31 @@ python3 -m http.server 8137        # or: npm start
 2. Open the repo on GitHub, go to **Settings → Pages → Deploy from a branch**, pick **main** and **/ (root)**, and save.
 3. The site appears at `https://<your-username>.github.io/<repo>/`. HTTPS also makes real voice input work.
 
+## V1 / V2
+
+A floating **V1 / V2** tab (top right, outside the phone) switches between the original prototype and V2, which applies the three change sets from the Figma file *518 Aging Gracefully* (frames 839:1143 and 840:1389). The choice is remembered, and the profile, recipes and any cooking session carry over when you switch.
+
+| | V1 | V2 |
+|---|---|---|
+| **Change 1 · One session** | Steps under Recipes, live view under Camera | Cooking happens on the **Camera** page: live view on top, the current step in a bottom sheet. One chip per dish (**Chicken 2/5**) and a box on the view for each dish (solid = current, dashed = other); tap either to switch. **All steps** swipes up the full list; **Camera** brings the view back. A session bar (**Cooking 19:30 · Pause**) pauses every timer and camera alert in one tap and resumes from where it stopped. |
+| **Change 2 · Accessible interactions** | Checklist, 18 px steps | One short action per step at 24 px, the rest under **More details**; read-aloud on every step; timers only on timed steps; one primary button (**Done · Next step**). A **tip card** (e.g. *Use your perching stool*) appears only on steps that clash with the person's difficulties, with **Watch** / **See guide**. Profile has **Redo the quiz**, edit/delete per difficulty, and **Tools that help** with a picture guide or 1-min video each; the camera setting moved to the Camera page (3-picture set-up, **Connect camera** / **Cook without camera**, gear for settings). **Add a recipe** opens on voice with **Say / Type · Photo · Video · Link** in one bar; every method ends on **Check your recipe** (read it back, tap any item to fix, **Check?** flags on unsure items, save). |
+| **Change 3 · Status & alerts** | Snackbars fade | Camera status chip (**On** / **Lost**) always on the cooking screen. Alerts (**It's boiling!**, **Simmering is done**) stay until **Got it**. Steps the camera ticks are marked **Ticked by camera** with **Undo**. A lost camera shows a persistent banner with **Reconnect**; timers keep running and steps are ticked by hand meanwhile. |
+
+**Demo tricks (V2).** Tap the **On** chip on the cooking screen to simulate losing the camera; **Reconnect** brings it back. Without speech recognition (or if the mic is blocked) the microphone falls back to a sample spoken recipe.
+
 ## Project layout
 
 ```
 index.html               app shell (phone frame on desktop, full screen on phones)
 styles/theme.css         M3 colour roles, type scale and component tokens
 styles/app.css           layout only: cards, bars and snackbar built from M3 tokens
+styles/v2.css            V2 layout (camera session sheet, alerts, method bar) and the floating V1/V2 switch
 js/main.js               boot and event wiring
 js/router.js             hash routes (#home, #recipes, #cook …)
-js/views.js              every screen, as Material Web markup
-js/actions.js            what each button does
+js/views.js              every V1 screen, as Material Web markup
+js/views2.js             V2 screens (Camera session, tips, Profile tools, Add + Check); shares the rest with V1
+js/actions.js            what each button does (V1)
+js/actions2.js           V2 overrides: pause, dish switching, alerts, guides, Say/Type/Photo/Video/Link
 js/store.js              state, scenario matching, persistence
 js/cooking.js            cooking sessions, timers, camera tracking and boil/pressure/preheat waits
 js/voice.js              speech-to-text (Web Speech API)

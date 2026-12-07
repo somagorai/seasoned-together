@@ -1,10 +1,12 @@
 // App state, scenario data and persistence. No DOM code here.
 
 const STORAGE_KEY = "st:profile";
+const VERSION_KEY = "st:version";   // 1 = original prototype, 2 = Figma changes 1–3
 
 let DATA = null;
 
 export const state = {
+  version: readVersion(),
   scenarioId: null,
   conditionIds: [],        // what the user said makes cooking hard
   userName: "",
@@ -18,6 +20,7 @@ export const state = {
   detailMode: "simplified",
   onboarding: freshOnboarding(),
   add: freshAdd(),
+  add2: freshAdd2(),       // v2 "Add a recipe" flow (Say/Type · Photo · Video · Link → Check your recipe)
   session: null,           // see cooking.js
   fastTimers: true,        // demo pace: timers are sped up so a whole session lasts about 2 minutes
 };
@@ -25,11 +28,25 @@ export const state = {
 export function freshOnboarding(selected = []) {
   return { selected: new Set(selected), other: false, otherMode: "type", text: "", voice: "idle" };
 }
+export function freshAdd2() {
+  return { method: "say", text: "", voice: "idle", link: "", busy: "", draft: null, reading: false };
+}
 export function freshAdd() {
   return { source: "manual", manual: "type", busy: "", voice: "idle", photo: null, draft: { title: "", ingredients: "", steps: "" } };
 }
 
 export const setData = (d) => { DATA = d; };
+export const isV2 = () => state.version === 2;
+function readVersion() {
+  try { return localStorage.getItem(VERSION_KEY) === "2" ? 2 : 1; } catch { return 1; }
+}
+export function setVersion(v) {
+  state.version = v === 2 ? 2 : 1;
+  try { localStorage.setItem(VERSION_KEY, String(state.version)); } catch { /* ignore */ }
+  document.body.classList.toggle("v2", state.version === 2);
+  document.querySelectorAll("#version-switch [data-version]").forEach((b) =>
+    b.setAttribute("aria-selected", String(+b.dataset.version === state.version)));
+}
 export const data = () => DATA;
 export const scenario = () => (DATA ? DATA.scenarios.find((s) => s.id === state.scenarioId) : null);
 export const recipeById = (id) => state.recipes.find((r) => r.id === id);
@@ -119,7 +136,7 @@ export function resetAll() {
   Object.assign(state, {
     scenarioId: null, conditionIds: [], userName: "", cameraLinked: false, constraints: [], recipes: [],
     folder: "All", search: "", currentRecipe: null, detailMode: "simplified",
-    onboarding: freshOnboarding(), add: freshAdd(), session: null, fastTimers: true,
+    onboarding: freshOnboarding(), add: freshAdd(), add2: freshAdd2(), session: null, fastTimers: true,
   });
   state.selected.clear();
 }

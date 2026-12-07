@@ -1,18 +1,34 @@
 // Entry point: load scenario data, restore the last session, wire events, render.
 
-import { state, setData, restore, scenario } from "./store.js";
-import { render } from "./router.js";
+import { state, setData, restore, scenario, setVersion, isV2 } from "./store.js";
+import { render, go, currentView } from "./router.js";
 import { actions, refreshNeeds, captureDraft, addRecipe, makeRecipe } from "./actions.js";
+import { actions2, refreshAddButtons, photoDraft, videoDraft } from "./actions2.js";
 import { recipeRow, emptyRecipes } from "./views.js";
 import { snackbar } from "./ui.js";
 
+// V2 handlers take precedence when V2 is on; everything else falls through to the V1 handlers.
+const handler = (name) => (isV2() && actions2[name]) || actions[name];
+
 // One click handler for the whole app: any element with data-action.
 document.addEventListener("click", (e) => {
+  const sw = e.target.closest("#version-switch [data-version]");
+  if (sw) { switchVersion(+sw.dataset.version); return; }
   const el = e.target.closest("[data-action]");
   if (!el || el.hasAttribute("disabled") || el.closest("md-dialog")) return;
-  const fn = actions[el.dataset.action];
+  const fn = handler(el.dataset.action);
   if (fn) { e.preventDefault(); fn({ ...el.dataset }); }
 });
+
+/** Floating V1/V2 tab. The state (profile, recipes, cooking session) carries over; only the screens change. */
+function switchVersion(v) {
+  if (v === state.version) return;
+  setVersion(v);
+  const view = currentView();
+  if (v === 2 && view === "cook") go("camera");
+  else if (v === 1 && view === "check") go("add");
+  else render();
+}
 
 document.addEventListener("input", (e) => {
   const id = e.target.id;
@@ -25,6 +41,10 @@ document.addEventListener("input", (e) => {
     document.getElementById("recipe-list").innerHTML = list.length ? list.map(recipeRow).join("") : emptyRecipes();
   } else if (id === "url") {
     state.add.url = e.target.value;
+  } else if (id === "r-text") {
+    state.add2.text = e.target.value; refreshAddButtons();
+  } else if (id === "r-link") {
+    state.add2.link = e.target.value; refreshAddButtons();
   } else if (id && id.startsWith("d-")) {
     captureDraft();
   } else if (id === "otherText") {
@@ -41,6 +61,8 @@ document.addEventListener("change", (e) => {
   const input = e.target;
   const file = input.files && input.files[0];
   if (!file) return;
+  if (input.id === "photo2") return photoDraft(file);
+  if (input.id === "vid2") return videoDraft(file);
   if (input.id === "photo") {
     captureDraft();
     state.add.photo = URL.createObjectURL(file);
@@ -82,6 +104,7 @@ async function boot() {
     return;
   }
   restore();
+  setVersion(state.version);
   render();
 
   // Material Web is bundled into vendor/material-web.js; warn clearly if it's missing.

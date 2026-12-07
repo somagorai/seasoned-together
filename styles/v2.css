@@ -1,0 +1,184 @@
+/* Seasoned Together — V2 (Figma changes 1–3) layout, plus the floating V1/V2 switch.
+   Everything is built from the M3 tokens in theme.css. Step text is 24px and every tap target is ≥44px (Change 2). */
+
+/* ---------- Floating version switch (outside the phone) ---------- */
+.version-switch { position: fixed; top: 14px; right: 14px; z-index: 50; display: flex; padding: 4px; border-radius: 999px;
+  background: var(--md-sys-color-surface); box-shadow: 0 2px 10px rgb(0 0 0 / .2); }
+.version-switch button { min-width: 56px; height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none;
+  font: inherit; font-weight: 500; font-size: .9375rem; color: var(--md-sys-color-on-surface-variant); cursor: pointer; }
+.version-switch button[aria-selected="true"] { background: var(--st-primary-fill); color: var(--md-sys-color-on-surface); box-shadow: inset 0 0 0 2px var(--md-sys-color-primary); }
+@media (max-width: 480px) { .version-switch { top: 8px; right: 8px; } .version-switch button { height: 36px; min-width: 48px; } }
+
+/* ---------- Generic V2 pieces ---------- */
+.hdr2 { display: flex; align-items: center; gap: 4px; min-height: 64px; margin: 0 -20px 8px; padding: 8px 8px 0; }
+.hdr2 h1 { flex: 1; padding-left: 12px; }
+.hdr2 md-icon-button + h1 { padding-left: 0; }
+.pad2 { padding: 8px 20px 28px; }
+.pad2 .hdr2 { margin: -8px -20px 8px; }
+.sec { font-size: .875rem; font-weight: 700; letter-spacing: .08em; color: var(--md-sys-color-on-surface-variant); }
+.num { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface); font-weight: 500; }
+.crow { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 0; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.crow:last-of-type { border-bottom: 0; }
+.crow.card { border-bottom: 0; margin-bottom: 8px; }
+.flag { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 2px 8px 2px 4px; border-radius: 8px; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); vertical-align: middle; }
+.flag md-icon { --md-icon-size: 16px; }
+
+/* ---------- Camera page: live view + bottom sheet ---------- */
+.screen.flush > .page:has(.cook2) { height: 100%; }
+.cook2 { position: relative; display: flex; flex-direction: column; height: 100%; background: var(--md-sys-color-inverse-surface); }
+.feed2 { position: relative; flex: 1; min-height: 160px; overflow: hidden; background: var(--md-sys-color-inverse-surface); }
+.feed2 .photo { position: absolute; inset: 0; background: transparent; }
+.feed2 .photo img { filter: saturate(.9) brightness(.9); }
+.feed2.lost .photo img { filter: grayscale(1) brightness(.35); }
+.feed2.still { flex: none; height: 240px; border-radius: 20px; }
+.feed2.none { flex: none; height: 120px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--md-sys-color-inverse-on-surface); }
+.feed2.none md-icon { --md-icon-size: 28px; }
+.feed2.none md-text-button { --md-text-button-label-text-color: var(--md-sys-color-inverse-primary); }
+.cook2.nocam { background: var(--md-sys-color-surface); }
+.cook2.nocam .sheet2 { flex: 1; overflow-y: auto; }
+.cook2.all .feed2 { flex: none; height: 120px; }
+.cook2.all .feed2.none { height: 72px; }
+.live-tag, .nosignal { position: absolute; left: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px;
+  background: rgb(0 0 0 / .62); color: #fff; font-size: .9375rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.live-tag.ok { background: var(--md-sys-color-tertiary); }
+.live-tag .dot, .s-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--md-sys-color-secondary); animation: blink 1.2s steps(2) infinite; }
+.live-tag md-icon, .nosignal md-icon { --md-icon-size: 20px; }
+.nosignal { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%); font-size: 1.125rem; padding: 10px 16px; }
+
+/* Top bar floats over the view: back · camera status · session bar with Pause/Resume (same place on every cooking screen) */
+.cook2-top { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 3; display: flex; align-items: center; gap: 8px; }
+.cook2-top .back2 { border: 0; --md-filled-icon-button-container-color: var(--md-sys-color-surface); --md-filled-icon-button-icon-color: var(--md-sys-color-on-surface); }
+.cam-chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 10px; border: 0; border-radius: 20px; font: inherit; font-weight: 500; font-size: .9375rem; cursor: pointer;
+  background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.cam-chip md-icon { --md-icon-size: 20px; }
+.cam-chip.on md-icon { color: var(--st-tertiary-text); }
+.cam-chip.lost { background: var(--md-sys-color-secondary); color: var(--md-sys-color-on-secondary); }
+.cam-chip.off { background: var(--md-sys-color-surface-container-highest); }
+.s-pill { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 0; border-radius: 22px; font: inherit; font-size: .9375rem; font-weight: 500; cursor: pointer;
+  background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); box-shadow: 0 2px 8px rgb(0 0 0 / .25); font-variant-numeric: tabular-nums; }
+.s-pill .sep { width: 1px; height: 22px; background: var(--md-sys-color-outline-variant); }
+.s-pill md-icon { --md-icon-size: 22px; color: var(--st-primary-text); }
+.s-pill.paused { background: var(--st-primary-fill); box-shadow: 0 0 0 2px var(--md-sys-color-primary); }
+.s-pill.paused .dot { animation: none; background: var(--md-sys-color-outline); }
+
+/* What the camera detects, labelled on the view. Solid = the dish you're on, dashed = the other dish. Tap to switch. */
+.dboxes { position: absolute; inset: 76px 12px 24px; pointer-events: none; }
+.dbox { position: absolute; padding: 0; border: 3px dashed rgb(255 255 255 / .75); border-radius: 12px; background: none; cursor: pointer; pointer-events: auto; text-align: left; }
+.dbox.active { border-style: solid; border-color: var(--md-sys-color-surface); }
+.dbox.b0 { left: 8px; top: 8px; width: 48%; height: 46%; }
+.dbox.b1 { right: 8px; top: 34%; width: 38%; height: 36%; }
+.dbox.b2 { left: 10%; bottom: 10px; width: 36%; height: 26%; }
+.dlabel { position: absolute; left: -3px; top: -3px; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 10px 0 10px 0;
+  background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface); font-size: 1rem; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dbox:not(.active) .dlabel { background: rgb(0 0 0 / .66); color: #fff; }
+.cook2.all .dboxes { display: none; }
+
+/* Alerts stay until acknowledged (Change 3) */
+.alerts2 { position: relative; z-index: 2; margin: 0 12px; display: flex; flex-direction: column; gap: 8px; transform: translateY(-50%); }
+.cook2.all .alerts2 { transform: none; margin: 8px 12px 0; }
+.alert2 { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); box-shadow: 0 6px 18px rgb(0 0 0 / .3); }
+.alert2 md-icon { --md-icon-size: 28px; color: var(--md-sys-color-inverse-primary); flex: none; }
+.alert2.lost { background: var(--md-sys-color-secondary); color: var(--md-sys-color-on-secondary); }
+.alert2.lost md-icon { color: #fff; }
+.alert2 md-filled-button { flex: none; }
+
+/* Bottom sheet */
+.sheet2 { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; gap: 12px; margin-top: -16px; padding: 10px 16px 16px; border-radius: 28px 28px 0 0; background: var(--md-sys-color-surface); }
+.cook2:has(.alerts2) .sheet2 { margin-top: 0; padding-top: 18px; }
+.sheet2.all { flex: 1; overflow-y: auto; gap: 10px; }
+.handle { width: 50px; height: 6px; margin: 0 auto; border-radius: 3px; background: var(--md-sys-color-outline-variant); }
+.peek-hint { display: flex; align-items: center; justify-content: center; gap: 2px; min-height: 44px; margin: -6px auto 0; padding: 0 12px; border: 0; background: none; font: inherit; font-size: .9375rem; font-weight: 500; color: var(--st-primary-text); cursor: pointer; }
+.chips2 { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.chip2 { display: inline-flex; align-items: center; gap: 4px; height: 44px; padding: 0 16px; border: 2px solid var(--md-sys-color-outline); border-radius: 22px; background: var(--md-sys-color-surface);
+  font: inherit; font-size: 1rem; font-weight: 500; color: var(--md-sys-color-on-surface); white-space: nowrap; cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip2.on { background: var(--md-sys-color-on-surface); border-color: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); }
+.chip2.fin md-icon { --md-icon-size: 20px; color: var(--st-tertiary-text); }
+.chip2.on.fin md-icon { color: var(--md-sys-color-inverse-primary); }
+.sheet2 md-linear-progress { --md-linear-progress-track-height: 6px; --md-linear-progress-active-indicator-height: 6px; }
+
+/* The step: one short action, big text, read-aloud, "More details", tip, timer (timed steps only), one primary button */
+.step2 { display: flex; flex-direction: column; gap: 12px; }
+.step2.card2 { padding: 14px 16px 16px; border-radius: 20px; background: var(--md-sys-color-surface-container-low); border: 2px solid var(--st-primary-strong); }
+.step2-now { color: var(--st-primary-text); }
+.step2-main { display: flex; align-items: flex-start; gap: 12px; }
+.step2-visual { width: 88px; height: 80px; border-radius: 14px; flex: none; }
+.step2-text { flex: 1; font-size: 1.5rem; line-height: 1.3; font-weight: 400; color: var(--md-sys-color-on-surface); }
+.read-aloud { flex: none; --md-icon-button-icon-color: var(--st-primary-text); }
+.more2 summary { display: flex; align-items: center; gap: 2px; min-height: 44px; list-style: none; cursor: pointer; font-weight: 500; color: var(--st-primary-text); }
+.more2 summary::-webkit-details-marker { display: none; }
+.more2[open] summary md-icon { transform: rotate(180deg); }
+.more2 p { padding: 0 0 4px 4px; }
+.tchip { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px 4px 14px; border: 2px solid var(--md-sys-color-outline); border-radius: 26px; background: var(--md-sys-color-surface);
+  font: inherit; font-size: 1.0625rem; font-weight: 500; color: var(--md-sys-color-on-surface); cursor: default; font-variant-numeric: tabular-nums; }
+.tchip.idle { cursor: pointer; align-self: flex-start; padding-right: 18px; }
+.tchip .time { font-size: 1.375rem; }
+.tchip.running { border-color: var(--st-primary-strong); background: var(--md-sys-color-surface-container-high); }
+.tchip.running .time { color: var(--st-primary-text); }
+.tchip.done { border-color: var(--md-sys-color-secondary); background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+.tchip md-icon { --md-icon-size: 24px; color: var(--st-primary-text); }
+.tchip.done md-icon { color: var(--md-sys-color-secondary); }
+.tchip md-text-button { --md-text-button-container-height: 44px; min-width: 0; }
+
+/* Tip that matches this step (B) */
+.tip2 { display: flex; align-items: center; gap: 12px; padding: 10px 4px 10px 10px; border-radius: 16px; background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.tip2 .md-typescale-body-medium.muted { color: var(--st-tertiary-text); }
+.tip2-thumb { padding: 0; border: 0; background: none; cursor: pointer; }
+.tool-photo { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 14px; flex: none; background: var(--md-sys-color-surface); color: var(--md-sys-color-on-surface-variant); }
+.tool-photo md-icon { --md-icon-size: 36px; }
+.tool-photo.sm { width: 48px; height: 48px; background: var(--md-sys-color-surface-container-high); }
+.tool-photo.sm md-icon { --md-icon-size: 24px; }
+
+/* All steps list */
+.srow { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 4px; }
+.srow.done md-icon { color: var(--st-tertiary-text); --md-icon-size: 26px; }
+.srow.done .md-typescale-body-large { color: var(--md-sys-color-on-surface-variant); text-decoration: line-through; }
+.srow.todo { color: var(--md-sys-color-on-surface-variant); }
+
+/* Camera set-up (03a) and ready (03b) */
+.big-icon { position: relative; display: grid; place-items: center; width: 112px; height: 112px; margin: 0 auto; border-radius: 50%; background: var(--md-sys-color-surface-container-high); }
+.big-icon md-icon { --md-icon-size: 56px; color: var(--md-sys-color-on-surface-variant); }
+.big-icon .plus { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--st-primary-fill); border: 2px solid var(--md-sys-color-primary); }
+.big-icon .plus md-icon { --md-icon-size: 22px; color: var(--md-sys-color-on-surface); }
+.setup-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.setup-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 6px; border-radius: 16px; background: var(--md-sys-color-surface-container-low); }
+.setup-tile md-icon { --md-icon-size: 36px; color: var(--st-primary-text); }
+.setup-tile .n { position: absolute; left: 8px; top: 8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); font-size: .875rem; font-weight: 700; }
+
+/* Tools in Profile (C) */
+.tool-card { display: flex; gap: 14px; align-items: flex-start; padding: 12px; }
+.tool-card .tool-photo { background: var(--md-sys-color-surface-container-high); }
+.guide-steps { margin: 0; padding: 0; list-style: none; counter-reset: g; display: flex; flex-direction: column; gap: 12px; }
+.guide-steps li { counter-increment: g; display: flex; align-items: center; gap: 12px; }
+.guide-steps li::before { content: counter(g); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--md-sys-color-on-surface); color: var(--md-sys-color-surface); font-weight: 500; }
+.video-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 160px; border: 0; border-radius: 16px; background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); font: inherit; cursor: pointer; }
+.video-box md-icon { --md-icon-size: 56px; }
+.video-box.playing md-icon { animation: pulse 1.2s ease-in-out infinite; }
+
+/* ---------- Add a recipe ---------- */
+.add2 { padding-bottom: 8px; }
+.method-bar { display: flex; gap: 6px; }
+.method-cta { padding: 8px 12px 10px; }
+.method { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 64px; padding: 8px 4px; border: 2px solid transparent; border-radius: 16px; background: none; font: inherit; font-size: .9375rem; font-weight: 500; color: var(--md-sys-color-on-surface-variant); cursor: pointer; }
+.method md-icon { --md-icon-size: 26px; }
+.method.on { background: var(--st-primary-fill); border-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-surface); }
+.saybox { position: relative; border: 2px solid var(--md-sys-color-outline); border-radius: 16px; background: var(--md-sys-color-surface); overflow: hidden; }
+.saybox.listening { border-color: var(--md-sys-color-secondary); }
+.saytext { display: block; width: 100%; min-height: 180px; padding: 16px 16px 40px; border: 0; background: none; resize: none; font: inherit; font-size: 1.25rem; line-height: 1.45; color: var(--md-sys-color-on-surface); outline: none; }
+.saytext::placeholder { color: var(--md-sys-color-on-surface-variant); }
+.type-chip { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px 0 10px; border: 2px solid var(--md-sys-color-outline); border-radius: 20px; background: var(--md-sys-color-surface); font: inherit; font-weight: 500; cursor: pointer; }
+.type-chip md-icon { --md-icon-size: 20px; }
+.wave { position: absolute; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 4px; height: 28px; }
+.wave i { width: 5px; height: 10px; border-radius: 3px; background: var(--md-sys-color-secondary); animation: wave .9s ease-in-out infinite; }
+.wave i:nth-child(2) { animation-delay: .15s; } .wave i:nth-child(3) { animation-delay: .3s; } .wave i:nth-child(4) { animation-delay: .45s; } .wave i:nth-child(5) { animation-delay: .6s; }
+@keyframes wave { 50% { height: 28px; } }
+.viewfinder { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 300px; border-radius: 20px; background: var(--md-sys-color-inverse-surface); color: var(--md-sys-color-inverse-on-surface); }
+.viewfinder .hint { padding: 6px 12px; border-radius: 8px; background: rgb(0 0 0 / .5); font-weight: 500; }
+.viewfinder .corner { position: absolute; width: 36px; height: 36px; border: 4px solid #fff; }
+.viewfinder .tl { left: 20px; top: 20px; border-right: 0; border-bottom: 0; border-radius: 10px 0 0 0; }
+.viewfinder .tr { right: 20px; top: 20px; border-left: 0; border-bottom: 0; border-radius: 0 10px 0 0; }
+.viewfinder .bl { left: 20px; bottom: 20px; border-right: 0; border-top: 0; border-radius: 0 0 0 10px; }
+.viewfinder .br { right: 20px; bottom: 20px; border-left: 0; border-top: 0; border-radius: 0 0 10px 0; }
+.shutter-row { display: flex; align-items: center; justify-content: space-between; }
+.shutter { display: grid; place-items: center; width: 80px; height: 80px; padding: 0; border: 4px solid var(--md-sys-color-on-surface); border-radius: 50%; background: var(--md-sys-color-surface); cursor: pointer; }
+.shutter span { width: 60px; height: 60px; border-radius: 50%; background: var(--md-sys-color-on-surface); }
+.shutter:active span { transform: scale(.9); }
